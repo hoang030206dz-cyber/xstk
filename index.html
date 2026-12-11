@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="vi" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XSTK PRO - VUTM | Nền Tảng Luyện Tập Toàn Diện Xác Suất Thống Kê</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- KaTeX CSS & JS for Math Rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-500 selection:text-white">
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- Top Announcement / Progress Bar -->
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition">
+    <div class="h-1 w-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+      <div id="global-progress-bar" class="h-full bg-gradient-to-r from-blue-500 to-indigo-600 transition-all duration-300" style="width: 0%"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Logo & Title -->
+        <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('practice')">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-extrabold text-xl shadow-md shadow-blue-500/20">
+            $\Sigma$
+          </div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="font-extrabold text-lg text-slate-900 dark:text-white tracking-tight">XSTK PRO</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">VUTM YHCT</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Luyện tập trọn bộ dạng bài Xác Suất Thống Kê</p>
+          </div>
+        </div>
+
+        <!-- Progress Overview Badges (Desktop) -->
+        <div class="hidden lg:flex items-center space-x-4 text-xs">
+          <div class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center space-x-2">
+            <span class="text-slate-500 dark:text-slate-400">Tiến độ:</span>
+            <strong id="global-progress-text" class="text-blue-600 dark:text-blue-400">0/140 (0%)</strong>
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center space-x-2">
+            <span class="text-slate-500 dark:text-slate-400">Độ chính xác:</span>
+            <strong id="global-accuracy-text" class="text-emerald-600 dark:text-emerald-400">0%</strong>
+          </div>
+        </div>
+
+        <!-- Controls: Audio, Theme, Mistakes, Bookmarks -->
+        <div class="flex items-center space-x-2">
+          <!-- Audio Toggle -->
+          <button id="sound-toggle-btn" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+            🔊 Âm thanh: Bật
+          </button>
+
+          <!-- Theme Toggle -->
+          <button onclick="toggleTheme()" aria-label="Toggle theme" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <span class="dark:hidden">🌙</span>
+            <span class="hidden dark:inline">☀️</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex space-x-1 sm:space-x-2 overflow-x-auto py-2 border-t border-slate-100 dark:border-slate-800 text-sm font-medium no-scrollbar">
+        <button id="nav-btn-practice" onclick="switchTab('practice')" class="nav-tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center space-x-1.5 bg-blue-600 text-white shadow-sm flex-shrink-0">
+          <span>📚</span>
+          <span>Luyện Dạng Bài</span>
+        </button>
+        <button id="nav-btn-exam" onclick="switchTab('exam')" class="nav-tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center space-x-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0">
+          <span>⏱️</span>
+          <span>Thi Thử Bấm Giờ</span>
+        </button>
+        <button id="nav-btn-mistakes" onclick="switchTab('mistakes')" class="nav-tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center space-x-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0">
+          <span>❌</span>
+          <span>Sổ Tay Câu Sai</span>
+          <span id="header-mistake-count" class="ml-1 px-1.5 py-0.2 rounded-full text-xs bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-300 font-bold">0</span>
+        </button>
+        <button id="nav-btn-bookmarks" onclick="switchTab('bookmarks')" class="nav-tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center space-x-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0">
+          <span>⭐</span>
+          <span>Đã Lưu</span>
+          <span id="header-bookmark-count" class="ml-1 px-1.5 py-0.2 rounded-full text-xs bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-300 font-bold">0</span>
+        </button>
+        <button id="nav-btn-handbook" onclick="switchTab('handbook')" class="nav-tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center space-x-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0">
+          <span>📖</span>
+          <span>Sổ Tay & Bảng Tra</span>
+        </button>
+        <button id="nav-btn-calculator" onclick="switchTab('calculator')" class="nav-tab-btn px-3.5 py-1.5 rounded-xl transition flex items-center space-x-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0">
+          <span>🧮</span>
+          <span>Máy Tính Thống Kê</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================
+         TAB 1: PRACTICE MODE (LUYỆN DẠNG BÀI)
+         =================================================================== -->
+    <section id="tab-practice" class="tab-content active space-y-6">
+      <!-- Category Pills -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Chọn Dạng Bài Muốn Luyện</h2>
+          <span class="text-xs text-slate-400">Chọn 1 dạng để tập trung luyện sâu</span>
+        </div>
+        <div id="category-pills-container" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Filters & Search Toolbar -->
+      <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-wrap items-center gap-3">
+        <!-- Search -->
+        <div class="flex-1 min-w-[200px] relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">🔍</span>
+          <input 
+            type="text" 
+            id="search-input" 
+            placeholder="Tìm theo từ khóa (Creatinin, huyết sắc tố, nhị thức, kiểm định...)..." 
+            class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <!-- Filter Category -->
+        <select id="cat-filter-select" class="px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none">
+          <option value="all">Tất cả các dạng</option>
+          <option value="1">Dạng 1: Xác suất & Bayes</option>
+          <option value="2">Dạng 2: Biến ngẫu nhiên & Phân phối</option>
+          <option value="3">Dạng 3: Thống kê mô tả (Mean, Mode...)</option>
+          <option value="4">Dạng 4: Ước lượng tham số</option>
+          <option value="5">Dạng 5: Kiểm định giả thiết</option>
+          <option value="6">Dạng 6: Hồi quy & Tương quan</option>
+          <option value="7">Dạng 7: Xác suất Y học Lâm sàng & Dịch tễ (Se, Sp, PPV, RR...)</option>
+        </select>
+
+        <!-- Filter Level -->
+        <select id="level-filter-select" class="px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none">
+          <option value="all">Mọi mức độ</option>
+          <option value="Nhận biết">Nhận biết</option>
+          <option value="Thông hiểu">Thông hiểu</option>
+          <option value="Vận dụng">Vận dụng</option>
+          <option value="Vận dụng cao">Vận dụng cao</option>
+        </select>
+
+        <!-- Filter Status -->
+        <select id="status-filter-select" class="px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none">
+          <option value="all">Tất cả trạng thái</option>
+          <option value="unattempted">Chưa làm</option>
+          <option value="correct">Đã làm đúng</option>
+          <option value="wrong">Đã làm sai</option>
+          <option value="bookmarked">Đã đánh dấu</option>
+        </select>
+      </div>
+
+      <!-- Main Question Container -->
+      <div id="practice-question-container"></div>
+
+      <!-- Navigation & Shortcuts Bar -->
+      <div id="practice-pagination" class="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+        <div class="text-xs text-slate-500 dark:text-slate-400">
+          💡 <span class="font-medium">Phím tắt:</span> Dùng phím <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border">1</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border">2</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border">3</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border">4</kbd> để chọn A, B, C, D; phím <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border">←</kbd> và <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border">→</kbd> để chuyển câu.
+        </div>
+
+        <div class="flex items-center space-x-3">
+          <button id="practice-prev-btn" onclick="prevPracticeQuestion()" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 disabled:opacity-40 transition">
+            ← Câu trước
+          </button>
+          <span id="practice-counter" class="text-sm font-bold text-slate-800 dark:text-slate-200 font-mono">
+            Câu 1 / 1
+          </span>
+          <button id="practice-next-btn" onclick="nextPracticeQuestion()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-40 transition shadow-sm">
+            Câu sau →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 2: EXAM MODE (THI THỬ CHUẨN VUTM)
+         =================================================================== -->
+    <section id="tab-exam" class="tab-content space-y-6">
+      <!-- 1. Exam Start View -->
+      <div id="exam-start-view" class="max-w-4xl mx-auto space-y-6">
+        <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 text-center">
+          <div class="w-16 h-16 bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4">
+            ⏱️
+          </div>
+          <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100">Phòng Thi Thử Xác Suất Thống Kê</h2>
+          <p class="text-slate-500 dark:text-slate-400 max-w-xl mx-auto mt-2 text-sm leading-relaxed">
+            Hệ thống sẽ lấy ngẫu nhiên câu hỏi từ toàn bộ 6 dạng bài tập trong đề cương thi VUTM, mô phỏng kỳ thi trắc nghiệm chính thức với đồng hồ bấm giờ và bảng chấm điểm chi tiết.
+          </p>
+
+          <!-- Exam Package Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 text-left">
+            <!-- Option 1 -->
+            <div class="p-6 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 hover:shadow-md transition bg-slate-50/50 dark:bg-slate-900/30">
+              <span class="text-xs font-bold text-blue-600 uppercase tracking-wider block">Khởi động nhanh</span>
+              <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 mt-1">15 Câu Hỏi</h3>
+              <p class="text-xs text-slate-500 mt-1">Thời gian: 15 phút</p>
+              <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-1 mt-4">
+                <li>✓ Rèn luyện phản xạ nhanh</li>
+                <li>✓ Đủ các dạng cơ bản</li>
+              </ul>
+              <button onclick="startExam(15, 15)" class="w-full mt-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+                Bắt đầu thi (15p)
+              </button>
+            </div>
+
+            <!-- Option 2 -->
+            <div class="p-6 rounded-2xl border-2 border-blue-500 bg-blue-50/20 dark:bg-blue-950/20 relative shadow-sm">
+              <span class="absolute -top-3 right-4 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white uppercase tracking-wider">
+                Khuyên Dùng
+              </span>
+              <span class="text-xs font-bold text-blue-600 uppercase tracking-wider block">Đề Chuẩn VUTM</span>
+              <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 mt-1">30 Câu Hỏi</h3>
+              <p class="text-xs text-slate-500 mt-1">Thời gian: 30 phút</p>
+              <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-1 mt-4">
+                <li>✓ Cấu trúc sát kỳ thi kết thúc học phần</li>
+                <li>✓ Phân bố chuẩn theo chuẩn đầu ra</li>
+              </ul>
+              <button onclick="startExam(30, 30)" class="w-full mt-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-md shadow-blue-500/20 transition">
+                Vào thi chuẩn (30p)
+              </button>
+            </div>
+
+            <!-- Option 3 -->
+            <div class="p-6 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 hover:shadow-md transition bg-slate-50/50 dark:bg-slate-900/30">
+              <span class="text-xs font-bold text-purple-600 uppercase tracking-wider block">Thử thách toàn diện</span>
+              <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 mt-1">45 Câu Hỏi</h3>
+              <p class="text-xs text-slate-500 mt-1">Thời gian: 45 phút</p>
+              <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-1 mt-4">
+                <li>✓ Quét sạch các bẫy đề thi</li>
+                <li>✓ Tăng cường sức bền thi cử</li>
+              </ul>
+              <button onclick="startExam(45, 45)" class="w-full mt-6 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+                Thử thách (45p)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Exam Taking View (Khi đang thi) -->
+      <div id="exam-taking-view" class="hidden max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <!-- Left: Question Body -->
+        <div class="lg:col-span-3 space-y-4">
+          <!-- Top Sticky Bar -->
+          <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+            <span id="exam-q-counter" class="font-bold text-sm text-slate-700 dark:text-slate-200 font-mono">
+              Câu 1 / 30
+            </span>
+            <div class="flex items-center space-x-3">
+              <button id="exam-flag-btn" onclick="toggleExamFlag()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-500 text-xs font-medium hover:bg-slate-50">
+                ☆ Đặt cờ xem lại
+              </button>
+              <div class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold font-mono">
+                <span>⏰</span>
+                <span id="exam-timer-display" class="text-blue-600 dark:text-blue-400">30:00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Question Content Card -->
+          <div id="exam-question-body" class="bg-white dark:bg-slate-800 p-6 md:p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700"></div>
+
+          <!-- Navigation Footer -->
+          <div class="flex items-center justify-between p-4 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+            <button id="exam-prev-btn" onclick="examPrev()" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 disabled:opacity-40">
+              ← Câu trước
+            </button>
+            <button id="exam-next-btn" onclick="examNext()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-40">
+              Câu sau →
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Question Matrix Grid & Submit -->
+        <div class="lg:col-span-1 space-y-4">
+          <div class="bg-white dark:bg-slate-800 p-5 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 sticky top-24">
+            <h4 class="font-bold text-sm text-slate-800 dark:text-slate-200 mb-3">Danh Sách Câu Hỏi</h4>
+            
+            <div id="exam-matrix-grid" class="flex flex-wrap gap-2 max-h-[360px] overflow-y-auto p-1"></div>
+
+            <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700 text-xs text-slate-500 space-y-1.5">
+              <div class="flex items-center space-x-2">
+                <span class="w-3 h-3 rounded bg-blue-600 inline-block"></span>
+                <span>Đã trả lời</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="w-3 h-3 rounded border-2 border-dashed border-amber-500 inline-block"></span>
+                <span>Đã đặt cờ</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="w-3 h-3 rounded border border-slate-300 dark:border-slate-600 inline-block"></span>
+                <span>Chưa làm</span>
+              </div>
+            </div>
+
+            <button onclick="confirmSubmitExam()" class="w-full mt-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm shadow-md shadow-emerald-600/20 transition flex items-center justify-center space-x-1.5">
+              <span>✅</span>
+              <span>Nộp Bài Thi</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Exam Result View -->
+      <div id="exam-result-view" class="hidden"></div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 3: MISTAKES NOTEBOOK (SỔ TAY CÂU SAI)
+         =================================================================== -->
+    <section id="tab-mistakes" class="tab-content max-w-4xl mx-auto space-y-6">
+      <div id="mistakes-container"></div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 4: BOOKMARKS (CÂU ĐÃ LƯU)
+         =================================================================== -->
+    <section id="tab-bookmarks" class="tab-content max-w-4xl mx-auto space-y-6">
+      <div id="bookmarks-container"></div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 5: FORMULA HANDBOOK & CRITICAL TABLES
+         =================================================================== -->
+    <section id="tab-handbook" class="tab-content max-w-5xl mx-auto space-y-8">
+      <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700">
+        <h2 class="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center space-x-3 mb-2">
+          <span>📖</span>
+          <span>Sổ Tay Tóm Tắt Công Thức XSTK Y Dược (VUTM)</span>
+        </h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400">
+          Tổng hợp toàn bộ kiến thức, công thức và quy tắc tra bảng trọng tâm cho kỳ thi kết thúc học phần.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+          <!-- Module 1 -->
+          <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold text-blue-600 dark:text-blue-400 text-base mb-2">1. Xác Suất & Công Thức Bayes</h3>
+            <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed">
+              <li>• <strong>Xung khắc:</strong> $A \\cap B = \\varnothing \\implies P(A + B) = P(A) + P(B)$.</li>
+              <li>• <strong>Độc lập:</strong> $P(AB) = P(A) \\cdot P(B)$.</li>
+              <li>• <strong>Bernoulli:</strong> $P_n(k) = C_n^k p^k (1-p)^{n-k}$.</li>
+              <li>• <strong>Xác suất đầy đủ:</strong> $P(B) = \\sum_{i=1}^n P(A_i) \\cdot P(B | A_i)$.</li>
+              <li>• <strong>Công thức Bayes:</strong> $P(A_k | B) = \\frac{P(A_k) \\cdot P(B | A_k)}{P(B)}$.</li>
+            </ul>
+          </div>
+
+          <!-- Module 2 -->
+          <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold text-purple-600 dark:text-purple-400 text-base mb-2">2. Biến Ngẫu Nhiên & Các Luật Phân Phối</h3>
+            <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed">
+              <li>• <strong>Nhị thức $B(n, p)$:</strong> $M(X) = np$, $D(X) = np(1-p)$. Mốt $r = [(n+1)p]$.</li>
+              <li>• <strong>Poisson $P(\\lambda)$:</strong> $P(X=k) = \\frac{\\lambda^k e^{-\\lambda}}{k!}$, với $\\lambda = np$.</li>
+              <li>• <strong>Chuẩn $N(\\mu, \\sigma^2)$:</strong> Chuẩn hóa $Z = \\frac{X - \\mu}{\\sigma} \\sim N(0, 1)$.</li>
+              <li>• <strong>Tính chất đối xứng:</strong> $\\pi(-z) = 1 - \\pi(z)$.</li>
+              <li>• $P(a \\le X \\le b) = \\pi\\left(\\frac{b-\\mu}{\\sigma}\\right) - \\pi\\left(\\frac{a-\\mu}{\\sigma}\\right)$.</li>
+            </ul>
+          </div>
+
+          <!-- Module 3 -->
+          <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold text-emerald-600 dark:text-emerald-400 text-base mb-2">3. Thống Kê Mô Tả & Mẫu</h3>
+            <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed">
+              <li>• <strong>Trung bình mẫu:</strong> $\\bar{x} = \\frac{1}{n} \\sum n_i x_i$.</li>
+              <li>• <strong>Phương sai điều chỉnh:</strong> $\\hat{s}^2 = \\frac{1}{n-1} \\sum n_i (x_i - \\bar{x})^2$.</li>
+              <li>• <strong>Tứ phân vị:</strong> $Q_1$ (vị trí $(n+1)/4$), $Q_3$ (vị trí $3(n+1)/4$).</li>
+              <li>• <strong>Khoảng phân vị:</strong> $IQR = Q_3 - Q_1$.</li>
+              <li>• <strong>Phân bố:</strong> $\\text{Mean} = \\text{Median} = \\text{Mode} \\implies$ Đối xứng.</li>
+            </ul>
+          </div>
+
+          <!-- Module 4 -->
+          <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold text-amber-600 dark:text-amber-400 text-base mb-2">4. Ước Lượng Tham Số</h3>
+            <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed">
+              <li>• <strong>Kỳ vọng $\\mu$ (chưa biết $\\sigma^2$):</strong> $\\bar{x} \\pm t_{n-1; \\alpha/2} \\frac{s}{\\sqrt{n}}$.</li>
+              <li>• <strong>Tỷ lệ $p$:</strong> $f \\pm z_{\\alpha/2} \\sqrt{\\frac{f(1-f)}{n}}$.</li>
+              <li>• <strong>Cỡ mẫu thêm cho trung bình:</strong> $n \\ge \\left(\\frac{t \\cdot s}{\\epsilon}\\right)^2 \\implies \\Delta n = n - n_1$.</li>
+              <li>• <strong>Cỡ mẫu thêm cho tỷ lệ:</strong> $n \\ge \\frac{z^2 f(1-f)}{\\epsilon^2} \\implies \\Delta n = n - n_1$.</li>
+            </ul>
+          </div>
+
+          <!-- Module 5 -->
+          <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold text-rose-600 dark:text-rose-400 text-base mb-2">5. Kiểm Định Giả Thiết Thống Kê</h3>
+            <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed">
+              <li>• <strong>Sai lầm I ($\\alpha$):</strong> Bác bỏ $H_0$ khi $H_0$ đúng.</li>
+              <li>• <strong>Sai lầm II ($\\beta$):</strong> Chấp nhận $H_0$ khi $H_0$ sai.</li>
+              <li>• <strong>Kiểm định tỷ lệ theo khoảng:</strong> $S_1 = np_0 - t \\sqrt{np_0(1-p_0)}$, $S_2 = np_0 + t \\sqrt{np_0(1-p_0)}$. Nếu $S_1 \\le m \\le S_2 \\implies$ Giữ $H_0$.</li>
+              <li>• <strong>Khi bình phương (bảng $2\\times 2$):</strong> $Q = \\frac{(m_{11}m_{22} - m_{12}m_{21})^2 \\cdot n}{R_1 R_2 C_1 C_2}$. So sánh với $\\chi^2_{1; 0.05} = 3.841$.</li>
+              <li>• <strong>So sánh 2 trung bình cặp ghép:</strong> $T = \\frac{|\\bar{d}|}{s_D / \\sqrt{n}}$, bậc $n-1$.</li>
+            </ul>
+          </div>
+
+          <!-- Module 6 -->
+          <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold text-indigo-600 dark:text-indigo-400 text-base mb-2">6. Hồi Quy Tuyến Tính & Tương Quan</h3>
+            <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed">
+              <li>• <strong>Hàm hồi quy mẫu:</strong> $\\hat{y} = ax + b$.</li>
+              <li>• $a = \\frac{n \\sum xy - (\\sum x)(\\sum y)}{n \\sum x^2 - (\\sum x)^2}$, $b = \\bar{y} - a\\bar{x}$.</li>
+              <li>• <strong>Hệ số tương quan Pearson:</strong> $r = \\frac{\\sum xy - n \\bar{x}\\bar{y}}{(n-1) s_X s_Y}$.</li>
+              <li>• $r > 0$: thuận; $r < 0$: nghịch; $|r| \\approx 1$: tương quan rất chặt chẽ.</li>
+            </ul>
+          </div>
+
+          <!-- Module 7: Clinical Probability & Epidemiology -->
+          <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold text-teal-600 dark:text-teal-400 text-base mb-2">7. Xét Nghiệm Chẩn Đoán & Dịch Tễ Học</h3>
+            <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed">
+              <li>• <strong>Độ nhạy & Độ đặc hiệu:</strong> $Se = P(+ | B)$; $Sp = P(- | \\bar{B})$.</li>
+              <li>• <strong>Giá trị tiên đoán (Bayes):</strong> $PPV = \\frac{P(B) \\cdot Se}{P(B) \\cdot Se + P(\\bar{B})(1 - Sp)}$; $NPV = \\frac{P(\\bar{B}) \\cdot Sp}{P(\\bar{B}) \\cdot Sp + P(B)(1 - Se)}$.</li>
+              <li>• <strong>Tỷ số khả dĩ:</strong> $LR^+ = \\frac{Se}{1 - Sp}$; $LR^- = \\frac{1 - Se}{Sp}$. $\\text{Post-Odds} = \\text{Pre-Odds} \\times LR$.</li>
+              <li>• <strong>Xét nghiệm song song:</strong> $Se = 1 - (1 - Se_1)(1 - Se_2)$. <strong>Nối tiếp:</strong> $Sp = 1 - (1 - Sp_1)(1 - Sp_2)$.</li>
+              <li>• <strong>Dịch tễ học:</strong> $RR = \\frac{I_e}{I_u}$; $OR = \\frac{ad}{bc}$; $AR = I_e - I_u$; $ARR = CER - EER$; $NNT = \\frac{1}{ARR}$.</li>
+              <li>• <strong>Hiệu lực vắc-xin:</strong> $VE = \\left(1 - \\frac{I_v}{I_c}\\right) \\times 100\\%$.</li>
+            </ul>
+          </div>
+
+          <!-- Module 8: Medical Genetics & Pharmacokinetics -->
+          <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold text-cyan-600 dark:text-cyan-400 text-base mb-2">8. Di Truyền Y Học & Dược Động Học</h3>
+            <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed">
+              <li>• <strong>Hardy-Weinberg:</strong> $p^2 (AA) + 2pq (Aa) + q^2 (aa) = 1$. Tần số người mang gen bệnh: $2pq$.</li>
+              <li>• <strong>Tư vấn di truyền:</strong> Bố mẹ $Aa \\times Aa \\implies 1/4 AA : 1/2 Aa : 1/4 aa$. Xác suất con bình thường mang gen: $\\frac{2/4}{3/4} = 2/3$.</li>
+              <li>• <strong>Khoảng trị liệu an toàn:</strong> Nồng độ thuốc $X \\sim N(\\mu, \\sigma^2)$, xác suất an toàn $P(\\text{MEC} \\le X \\le \\text{MTC})$.</li>
+              <li>• <strong>Phân tích sinh tồn:</strong> Phân phối mũ $S(t) = P(T > t) = e^{-\\lambda t}$.</li>
+              <li>• <strong>Gộp mẫu Dorfman:</strong> Cỡ gộp tối ưu $k^* \\approx \\frac{1}{\\sqrt{p}}$; số xét nghiệm $E = N \\left[\\frac{1}{k} + 1 - (1-p)^k\\right]$.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Critical Value Tables Lookup -->
+        <div class="mt-8 pt-6 border-t border-slate-200 dark:border-slate-700">
+          <h3 class="font-bold text-slate-800 dark:text-slate-100 text-lg mb-3">Bảng Tra Nhanh Các Giá Trị Tới Hạn Thường Gặp</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse border border-slate-200 dark:border-slate-700">
+              <thead class="bg-slate-100 dark:bg-slate-900/60 font-semibold text-slate-700 dark:text-slate-200">
+                <tr>
+                  <th class="p-2.5 border border-slate-200 dark:border-slate-700">Độ tin cậy ($1 - \\alpha$)</th>
+                  <th class="p-2.5 border border-slate-200 dark:border-slate-700">Mức ý nghĩa $\\alpha$</th>
+                  <th class="p-2.5 border border-slate-200 dark:border-slate-700">Chuẩn tắc 2 phía $u_{\\alpha/2}$</th>
+                  <th class="p-2.5 border border-slate-200 dark:border-slate-700">Chuẩn tắc 1 phía $u_{\\alpha}$</th>
+                  <th class="p-2.5 border border-slate-200 dark:border-slate-700">Khi bình phương $\\chi^2(1; \\alpha)$</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                <tr>
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700 font-bold">90%</td>
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700">0.10</td>
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700 font-mono">1.645</td>
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700 font-mono">1.282</td>
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700 font-mono">2.706</td>
+                </tr>
+                <tr class="bg-blue-50/40 dark:bg-blue-950/20 font-semibold">
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700 text-blue-600">95% (Hay gặp nhất)</td>
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700">0.05</td>
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700 font-mono text-blue-600">1.960</td>
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700 font-mono text-blue-600">1.645</td>
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700 font-mono text-blue-600">3.841</td>
+                </tr>
+                <tr>
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700 font-bold">99%</td>
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700">0.01</td>
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700 font-mono">2.576</td>
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700 font-mono">2.326</td>
+                  <td class="p-2.5 border border-slate-200 dark:border-slate-700 font-mono">6.635</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 6: STATISTICAL CALCULATOR ENGINE
+         =================================================================== -->
+    <section id="tab-calculator" class="tab-content max-w-5xl mx-auto space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- 1. Sample Stats Calculator -->
+        <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+          <div class="flex items-center space-x-2">
+            <span class="text-2xl">📐</span>
+            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Máy Tính Đặc Trưng Mẫu (1-Var Stats)</h3>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Nhập chuỗi số liệu để tính tự động: cỡ mẫu $n$, trung bình $\bar{x}$, phương sai $s^2, \hat{s}^2$, trung vị, mốt, $Q_1, Q_3, IQR$.
+          </p>
+
+          <div>
+            <label class="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Dãy số liệu (phân tách bằng dấu cách hoặc phẩy):</label>
+            <textarea 
+              id="stat-input-numbers" 
+              rows="3" 
+              class="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+              placeholder="Ví dụ: 10, 28, 28, 61, 31, 23, 50, 34, 32, 37"></textarea>
+          </div>
+
+          <button onclick="calculateSampleStats()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+            Tính Đặc Trưng Mẫu
+          </button>
+
+          <div id="stat-calc-results" class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700"></div>
+        </div>
+
+        <!-- 2. Normal Distribution Calculator -->
+        <div class="space-y-6">
+          <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+            <div class="flex items-center space-x-2">
+              <span class="text-2xl">📊</span>
+              <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Tính Phân Phối Chuẩn $N(\mu, \sigma^2)$</h3>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Nhập $\mu, \sigma$ và giá trị $x$ để tính tự động điểm chuẩn tắc $Z$ và xác suất $\pi(Z)$.
+            </p>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="text-[11px] text-slate-500 block mb-1">Kỳ vọng $\mu$</label>
+                <input id="norm-mu" type="number" step="any" value="0" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-500 block mb-1">Độ lệch $\sigma$</label>
+                <input id="norm-sigma" type="number" step="any" value="1" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-500 block mb-1">Giá trị $x$</label>
+                <input id="norm-x" type="number" step="any" value="2" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+              </div>
+            </div>
+
+            <button onclick="calculateNormalProb()" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+              Tính Xác Suất
+            </button>
+
+            <div id="norm-calc-result" class="pt-2"></div>
+          </div>
+
+          <!-- 3. Chi-Square 2x2 Calculator -->
+          <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+            <div class="flex items-center space-x-2">
+              <span class="text-2xl">⚖️</span>
+              <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Kiểm Định Bảng $2 \times 2$ (Khi Bình Phương $Q$)</h3>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Áp dụng cho bài toán so sánh 2 tỷ lệ (cà phê & mất ngủ, thuốc A & B, kháng sinh I & II).
+            </p>
+
+            <div class="grid grid-cols-2 gap-2 text-center">
+              <div>
+                <span class="text-[11px] text-slate-400 block mb-1">Hàng 1, Cột 1 ($m_{11}$)</span>
+                <input id="chi-m11" type="number" value="30" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-bold">
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-400 block mb-1">Hàng 1, Cột 2 ($m_{12}$)</span>
+                <input id="chi-m12" type="number" value="48" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-bold">
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-400 block mb-1">Hàng 2, Cột 1 ($m_{21}$)</span>
+                <input id="chi-m21" type="number" value="15" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-bold">
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-400 block mb-1">Hàng 2, Cột 2 ($m_{22}$)</span>
+                <input id="chi-m22" type="number" value="75" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-bold">
+              </div>
+            </div>
+
+            <button onclick="calculateChiSquare2x2()" class="w-full py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+              Kiểm Định Chi-Square $Q$
+            </button>
+
+            <div id="chi-calc-result" class="pt-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Clinical Diagnostic & Epidemiology Calculator Section -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+        <!-- Diagnostic Test Calculator -->
+        <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+          <div class="flex items-center space-x-2">
+            <span class="text-2xl">🩺</span>
+            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Máy Tính Xét Nghiệm Chẩn Đoán ($Se, Sp \to PPV, NPV, LR$)</h3>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Tính giá trị tiên đoán dương $PPV$, giá trị tiên đoán âm $NPV$ và tỷ số khả dĩ $LR^+, LR^-$ dựa trên định lý Bayes.
+          </p>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="text-[11px] text-slate-500 block mb-1">Độ nhạy $Se$ (%)</label>
+              <input id="diag-se" type="number" step="any" value="95" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-bold">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-500 block mb-1">Độ đặc hiệu $Sp$ (%)</label>
+              <input id="diag-sp" type="number" step="any" value="90" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-bold">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-500 block mb-1">Hiện mắc $P(B)$ (%)</label>
+              <input id="diag-prev" type="number" step="any" value="1" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-bold">
+            </div>
+          </div>
+
+          <button onclick="calculateDiagnosticTest()" class="w-full py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+            Tính PPV, NPV & Tỷ Số Khả Dĩ
+          </button>
+
+          <div id="diag-calc-result" class="pt-2"></div>
+        </div>
+
+        <!-- Epidemiology Measures Calculator -->
+        <div class="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+          <div class="flex items-center space-x-2">
+            <span class="text-2xl">📈</span>
+            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Máy Tính Dịch Tễ Học ($RR, OR, AR, NNT$)</h3>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Nhập bảng $2\times 2$ Phơi nhiễm / Bệnh để tính Nguy cơ tương đối $RR$, Odds Ratio $OR$, Nguy cơ quy thuộc $AR$ và chỉ số $NNT$.
+          </p>
+
+          <div class="grid grid-cols-2 gap-2 text-center text-xs">
+            <div>
+              <span class="text-[11px] text-slate-400 block mb-1">Phơi nhiễm (+) & Bệnh (+) [$a$]</span>
+              <input id="epi-a" type="number" value="50" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-bold">
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400 block mb-1">Phơi nhiễm (+) & Không bệnh [$b$]</span>
+              <input id="epi-b" type="number" value="950" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-bold">
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400 block mb-1">Không PN (-) & Bệnh (+) [$c$]</span>
+              <input id="epi-c" type="number" value="5" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-bold">
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400 block mb-1">Không PN (-) & Không bệnh [$d$]</span>
+              <input id="epi-d" type="number" value="995" class="w-full p-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-bold">
+            </div>
+          </div>
+
+          <button onclick="calculateEpidemiology()" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+            Tính RR, OR, AR & NNT
+          </button>
+
+          <div id="epi-calc-result" class="pt-2"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+    <div class="max-w-7xl mx-auto px-4 space-y-1">
+      <p>Hệ thống Ôn luyện Xác Suất Thống Kê Y Dược & Đại Học (VUTM) • Phiên bản Pro 2.0</p>
+      <p class="text-[11px] text-slate-400">Toàn bộ 100% dạng bài tập & lời giải chi tiết được chuẩn hóa từ Đề thi & Ngân hàng câu hỏi KQHT.</p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/questions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
